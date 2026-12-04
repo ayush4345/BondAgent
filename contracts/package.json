@@ -1,0 +1,18 @@
+{
+  "name": "bondmarket-contracts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BondMarket — reliability market for bonded AI agents. ETHGlobal Agentic Markets 2026.",
+  "scripts": {
+    "test": "npx hardhat test",
+    "compile": "npx hardhat compile"
+  },
+  "dependencies": {
+    "@bloxchain/contracts": "^2.0.0",
+    "@bloxchain/sdk": "^2.0.2"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "hardhat": "^2.22.0"
+  }
+}
