@@ -1,0 +1,132 @@
+/* ═══════════════════════════════════════════════════════════
+   BONDAGENT — The Fiscal Ledger
+   Light sage ledger paper · accounting ink · stamp red
+   ═══════════════════════════════════════════════════════════ */
+
+:root {
+  /* Paper */
+  --paper: #E7EAE0;
+  --sheet: #F3F4ED;
+  --sheet-2: #EDEFE6;
+  --well: #DFE3D6;
+
+  /* Ink */
+  --ink: #1B221B;
+  --ink-2: #475047;
+  --ink-3: #6E756B;
+  --ink-4: #93998C;
+
+  /* Rules */
+  --rule: #C5C9B8;
+  --rule-dark: #A9AE9C;
+  --rule-strong: #828877;
+
+  /* Accounting inks */
+  --green: #266B45;       /* ledger green — DELIVER */
+  --green-ink: #1E5A3A;
+  --red: #AE3A2B;         /* stamp red — MISS */
+  --red-ink: #963125;
+  --seal: #B0452F;
+
+  /* Type */
+  --serif: "Fraunces", Georgia, serif;
+  --sans: "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  /* Motion — one ease, used sparingly */
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+
+  /* Radii — small, restrained (not the rounded-card default) */
+  --r: 4px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.6;
+  letter-spacing: -0.005em;
+  min-height: 100vh;
+}
+
+/* ── Type hierarchy ── */
+.display {
+  font-family: var(--serif);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.08;
+  font-variation-settings: "SOFT" 0, "WONK" 0;
+}
+
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+/* ── Links & buttons ── */
+a { color: inherit; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  padding: 9px 18px;
+  border-radius: var(--r);
+  cursor: pointer;
+  border: 1px solid var(--ink);
+  text-decoration: none;
+  transition: background-color 150ms var(--ease), color 150ms var(--ease);
+  user-select: none;
+}
+
+.btn:active { transform: translateY(0.5px); }
+
+.btn-solid {
+  background: var(--ink);
+  color: var(--sheet);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-solid:hover { background: #2E362E; }
+}
+
+.btn-quiet {
+  background: transparent;
+  border-color: var(--rule-dark);
+  color: var(--ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-quiet:hover { border-color: var(--ink); background: var(--sheet); }
+}
+
+/* ── Keyboard focus ── */
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-track { background: var(--paper); }
+::-webkit-scrollbar-thumb { background: var(--rule-dark); border-radius: 5px; border: 2px solid var(--paper); }
+
+/* ── Motion budget: ONE hero moment, transitions on data change only ── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+  html { scroll-behavior: auto; }
+}

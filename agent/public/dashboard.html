@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BondAgent — ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/styles.css" />
+<style>
+.page {
+  width: 100%;
+  max-width: 1800px;
+  margin: 0 auto;
+  padding: 20px 40px 80px;
+}
+
+/* ── Masthead ── */
+.masthead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid var(--ink);
+  flex-wrap: wrap;
+}
+
+.masthead .wordmark {
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.masthead .wordmark i { font-style: normal; color: var(--seal); }
+
+.masthead .status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.masthead .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+
+.masthead a.backlink {
+  font-size: 13.5px;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .masthead a.backlink:hover { color: var(--ink); }
+}
+
+/* ── Agent strip — full width status bar ── */
+.agent-strip {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  flex-wrap: wrap;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--rule-dark);
+}
+
+.agent-strip .name {
+  font-family: var(--serif);
+  font-size: 26px;
+  font-weight: 600;
+}
+
+.agent-strip .figure { display: flex; align-items: baseline; gap: 8px; }
+.agent-strip .figure .label { font-size: 12.5px; color: var(--ink-3); }
+.agent-strip .figure .value { font-family: var(--mono); font-size: 16px; font-weight: 500; }
+.agent-strip .figure .value.ok { color: var(--green); }
+.agent-strip .figure .value.bad { color: var(--red); }
+
+.rel-bar {
+  width: 140px;
+  height: 6px;
+  background: var(--well);
+  border-radius: 1px;
+  overflow: hidden;
+}
+
+.rel-bar .fill {
+  height: 100%;
+  background: var(--green);
+  transition: width 500ms var(--ease);
+}
+
+/* ── Controls ── */
+.controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 16px 0;
+  border-bottom: 2px solid var(--rule-dark);
+  align-items: center;
+}
+
+.controls .spacer { flex: 1; }
+
+.tool {
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 7px 16px;
+  background: var(--sheet);
+  border: 1px solid var(--rule-dark);
+  border-radius: var(--r);
+  cursor: pointer;
+  color: var(--ink);
+  transition: border-color 150ms var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tool:hover { border-color: var(--ink); }
+}
+
+.tool:active { transform: translateY(0.5px); }
+
+.tool.primary { background: var(--ink); color: var(--sheet); border-color: var(--ink); }
+
+@media (hover: hover) and (pointer: fine) {
+  .tool.primary:hover { background: #2E362E; }
+}
+
+/* ── Ledger table — full width ── */
+.ledger-head {
+  display: grid;
+  grid-template-columns: 48px 1.6fr 110px 130px 130px 110px 140px;
+  gap: 16px;
+  padding: 12px 8px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-3);
+  border-bottom: 1.5px solid var(--ink);
+  align-items: center;
+}
+
+.ledger-head .r { text-align: right; }
+
+.job-row {
+  display: grid;
+  grid-template-columns: 48px 1.6fr 110px 130px 130px 110px 140px;
+  gap: 16px;
+  padding: 14px 8px;
+  border-bottom: 1px solid var(--rule);
+  align-items: center;
+  font-size: 14px;
+  transition: background-color 120ms var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .job-row:hover { background: var(--sheet); }
+}
+
+.job-row .id { font-family: var(--mono); font-size: 13px; color: var(--ink-3); }
+
+.job-row .q { font-weight: 500; }
+
+.job-row .q .state {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-3);
+  margin-left: 10px;
+}
+
+.job-row .q .state.done { color: var(--green); }
+.job-row .q .state.miss { color: var(--red); }
+
+.job-row .r { text-align: right; }
+
+.job-row .pct { font-family: var(--serif); font-size: 22px; font-weight: 600; }
+.job-row .pct.deliver { color: var(--green); }
+.job-row .pct.miss { color: var(--red); }
+
+.job-row .pool { font-family: var(--mono); font-size: 13px; color: var(--ink-2); }
+
+.job-row .deadline { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+
+.job-row .odds {
+  height: 5px;
+  border-radius: 1px;
+  background: var(--red);
+  overflow: hidden;
+  display: flex;
+}
+
+.job-row .odds .d { background: var(--green); transition: width 500ms var(--ease); }
+
+/* Empty */
+.empty { padding: 56px 0; text-align: center; color: var(--ink-3); }
+.empty .display { font-size: 24px; color: var(--ink-2); margin-bottom: 8px; }
+.empty p { font-size: 14px; max-width: 380px; margin: 0 auto; }
+
+/* ── Bottom — activity + walkthrough side by side ── */
+.bottom-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  margin-top: 48px;
+}
+
+.bottom-grid h2 {
+  font-family: var(--serif);
+  font-size: 21px;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+.bottom-grid .sub { font-size: 13px; color: var(--ink-3); margin-bottom: 14px; }
+
+.event {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+.event:last-child { border-bottom: none; }
+
+.event .mark {
+  font-family: var(--mono);
+  font-size: 12px;
+  flex-shrink: 0;
+  width: 14px;
+  text-align: center;
+}
+
+.event .mark.ok { color: var(--green); }
+.event .mark.bad { color: var(--red); }
+.event .mark.info { color: var(--ink-3); }
+
+.event b { color: var(--ink); font-weight: 600; }
+
+.event .time { font-family: var(--mono); font-size: 11.5px; color: var(--ink-4); margin-left: auto; flex-shrink: 0; }
+
+/* Demo */
+.demo-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+
+.narration {
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  padding: 8px 0;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.nl {
+  display: flex;
+  gap: 10px;
+  padding: 5px 16px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+  line-height: 1.6;
+}
+
+.nl b { color: var(--ink); font-weight: 600; }
+
+/* ── Responsive ── */
+@media (max-width: 1100px) {
+  .ledger-head { display: none; }
+  .job-row {
+    grid-template-columns: 48px 1fr 110px 110px;
+  }
+  .job-row .pool-cell, .job-row .deadline, .job-row .odds-cell { display: none; }
+}
+
+@media (max-width: 700px) {
+  .page { padding: 16px 20px 60px; }
+  .bottom-grid { grid-template-columns: 1fr; }
+  .job-row { grid-template-columns: 1fr 110px 90px; }
+  .job-row .id { display: none; }
+  .controls .spacer { display: none; }
+  .agent-strip { gap: 16px; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="masthead">
+    <div class="wordmark">Bond<i>Agent</i> — ledger</div>
+    <span class="status"><span class="dot" id="mode-dot"></span><span id="mode-text">demo</span></span>
+    <a class="backlink" href="/agents">the register</a>
+    <a class="backlink" href="/">← home</a>
+  </header>
+
+  <section class="agent-strip">
+    <span class="name" id="agent-ens">bondagent.eth</span>
+    <span class="figure"><span class="label">reliability</span><span class="value" id="agent-rel">50%</span></span>
+    <div class="rel-bar"><div class="fill" id="rel-fill" style="width:50%"></div></div>
+    <span class="figure"><span class="label">delivered</span><span class="value ok" id="stat-delivered">0</span></span>
+    <span class="figure"><span class="label">missed</span><span class="value bad" id="stat-missed">0</span></span>
+    <span class="figure"><span class="label">next bond</span><span class="value" id="stat-bond">—</span></span>
+    <span class="figure"><span class="label">fee on winnings</span><span class="value" id="stat-fee">5%</span></span>
+  </section>
+
+  <section class="controls">
+    <button class="tool primary" onclick="newJob()">Post a job</button>
+    <button class="tool" onclick="stakePrompt('DELIVER')">Stake deliver</button>
+    <button class="tool" onclick="stakePrompt('MISS')">Stake miss</button>
+    <button class="tool" onclick="resolvePrompt()">Settle</button>
+    <span class="spacer"></span>
+    <span class="num" style="font-size:12.5px;color:var(--ink-3);" id="feed-sub">0 jobs</span>
+  </section>
+
+  <div class="ledger-head">
+    <span>№</span>
+    <span>Market</span>
+    <span class="r">Odds</span>
+    <span class="r">Deliver pool</span>
+    <span class="r">Miss pool</span>
+    <span class="r">Deadline</span>
+    <span>Split</span>
+  </div>
+
+  <div id="markets">
+    <div class="empty">
+      <div class="display">Nothing on the books.</div>
+      <p>Post a job and the market opens — the agent locks its bond, and the stakers set the odds.</p>
+    </div>
+  </div>
+
+  <div class="bottom-grid">
+    <section>
+      <h2 class="display">Record</h2>
+      <p class="sub">Every lifecycle event, in order.</p>
+      <div id="activity"></div>
+    </section>
+
+    <section>
+      <h2 class="display">Walkthrough</h2>
+      <p class="sub">For the video — start recording, then run a scene.</p>
+      <div class="demo-actions">
+        <button class="tool" onclick="autoDemo(1)">Scene 1 — delivered</button>
+        <button class="tool" onclick="autoDemo(2)">Scene 2 — timed out</button>
+      </div>
+      <div class="narration" id="narration"></div>
+    </section>
+  </div>
+
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>

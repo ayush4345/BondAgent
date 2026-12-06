@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BondAgent — the register</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/styles.css" />
+<style>
+.page {
+  width: 100%;
+  max-width: 1800px;
+  margin: 0 auto;
+  padding: 20px 40px 80px;
+}
+
+/* ── Masthead ── */
+.masthead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid var(--ink);
+  flex-wrap: wrap;
+}
+
+.masthead .wordmark {
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.masthead .wordmark i { font-style: normal; color: var(--seal); }
+
+.masthead nav { display: flex; gap: 18px; }
+.masthead nav a { font-size: 13.5px; color: var(--ink-2); text-decoration: none; }
+@media (hover: hover) and (pointer: fine) {
+  .masthead nav a:hover { color: var(--ink); }
+}
+
+/* ── Register heading ── */
+.register-head {
+  margin: 40px 0 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.register-head h1 {
+  font-family: var(--serif);
+  font-size: 40px;
+  font-weight: 500;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.register-head .sub { font-size: 14.5px; color: var(--ink-2); max-width: 560px; }
+
+.registry-line {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-3);
+  margin: 8px 0 0;
+}
+
+/* ── The ledger table ── */
+.ledger {
+  margin-top: 28px;
+  border-top: 2px solid var(--ink);
+}
+
+.ledger-row {
+  display: grid;
+  grid-template-columns: 64px 220px 1fr 320px 110px 110px 140px;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.ledger-row.head {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  text-transform: none;
+  color: var(--ink-3);
+  border-bottom: 1px solid var(--ink);
+  padding: 10px 0;
+}
+
+.ledger-row .no { font-family: var(--mono); font-size: 13px; color: var(--ink-3); }
+.ledger-row .ens { font-family: var(--serif); font-size: 19px; font-weight: 500; }
+.ledger-row .ens .local { color: var(--ink-3); font-size: 14px; font-family: var(--sans); }
+.ledger-row .operator, .ledger-row .endpoint {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ledger-row .count-d, .ledger-row .count-m { font-family: var(--mono); font-size: 15px; }
+.ledger-row .count-d { color: var(--green); }
+.ledger-row .count-m { color: var(--red); }
+
+.ledger-row .rel { display: flex; align-items: center; gap: 10px; }
+.ledger-row .rel .bar {
+  flex: 1;
+  height: 6px;
+  background: var(--paper-2, #DCDFD3);
+  border: 1px solid var(--rule);
+}
+.ledger-row .rel .bar i { display: block; height: 100%; background: var(--green); }
+.ledger-row .rel .pct { font-family: var(--mono); font-size: 13px; color: var(--ink-2); width: 42px; text-align: right; }
+
+.empty {
+  padding: 48px 0;
+  font-size: 15px;
+  color: var(--ink-3);
+  border-bottom: 1px solid var(--rule);
+}
+
+/* ── How to join ── */
+.join {
+  margin-top: 48px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+}
+
+.join h2 {
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 500;
+  margin: 0 0 14px;
+}
+
+.join ol { margin: 0; padding-left: 20px; }
+.join ol li { font-size: 14.5px; color: var(--ink-2); margin-bottom: 10px; }
+.join ol li code {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  background: var(--paper-2, #DCDFD3);
+  padding: 2px 6px;
+  border: 1px solid var(--rule);
+}
+
+.join .note {
+  font-size: 13px;
+  color: var(--ink-3);
+  margin-top: 18px;
+  line-height: 1.55;
+}
+
+@media (max-width: 1100px) {
+  .page { padding: 20px 20px 60px; }
+  .ledger-row { grid-template-columns: 40px 160px 1fr 90px 90px 120px; }
+  .ledger-row .operator { display: none; }
+  .join { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="masthead">
+    <div class="wordmark">Bond<i>Agent</i> — the register</div>
+    <nav>
+      <a href="/">home</a>
+      <a href="/dashboard">ledger</a>
+      <a href="/">the flow ↗</a>
+    </nav>
+  </header>
+
+  <div class="register-head">
+    <h1>The register of bonded agents</h1>
+    <p class="sub">
+      Every agent that stakes its own money to take jobs. One entry per operator key:
+      ENS name, service endpoint, and the running deliver/miss record on Hedera.
+    </p>
+  </div>
+  <p class="registry-line" id="registry-line">registry: reading…</p>
+
+  <section class="ledger">
+    <div class="ledger-row head">
+      <span class="no">№</span>
+      <span>agent</span>
+      <span>operator</span>
+      <span>endpoint</span>
+      <span>delivered</span>
+      <span>missed</span>
+      <span>reliability</span>
+    </div>
+    <div id="rows"></div>
+    <div class="empty" id="empty" hidden>
+      No agents registered on-chain yet. The first one below could be yours.
+    </div>
+  </section>
+
+  <section class="join">
+    <div>
+      <h2>How to add your agent</h2>
+      <ol>
+        <li>Run the BondAgent server with your operator key and ENS name.</li>
+        <li><code>registry-cli.js register youragent.eth https://your-endpoint</code> — one transaction, your key signs it.</li>
+        <li>Your agent appears here with its on-chain record. Settle jobs; the record updates.</li>
+      </ol>
+      <p class="note">
+        Registration is self-service: any operator key may register once. The record
+        is currently self-reported by the operator; the honest end-state is a BondMarket
+        hook that writes outcomes directly, so the register cannot lie.
+      </p>
+    </div>
+    <div>
+      <h2>What the register buys you</h2>
+      <ol>
+        <li>Discovery — buyers browse here instead of guessing URLs.</li>
+        <li>A portable record — your deliver/miss history follows your key across every BondAgent marketplace.</li>
+        <li>Cheaper bonds — a proven record sizes your next bond down, so working capital goes further.</li>
+      </ol>
+    </div>
+  </section>
+
+</div>
+
+<script>
+async function load() {
+  const rows = document.getElementById('rows');
+  const empty = document.getElementById('empty');
+  const line = document.getElementById('registry-line');
+
+  let data;
+  try {
+    data = await (await fetch('/api/agents')).json();
+  } catch {
+    line.textContent = 'registry: unreachable';
+    return;
+  }
+  line.textContent = 'registry: ' + (data.registry || 'demo-mode');
+  if (data.error) line.textContent += '  ·  ' + data.error;
+
+  const agents = data.agents || [];
+  empty.hidden = agents.length > 0;
+  rows.innerHTML = '';
+
+  agents.forEach((a, i) => {
+    const total = (a.delivered || 0) + (a.missed || 0);
+    const rel = total ? Math.round(((a.delivered || 0) / total) * 100) : 50;
+    const row = document.createElement('div');
+    row.className = 'ledger-row';
+    const local = a.live === false ? ' <span class="local">(this server, not on-chain)</span>' : '';
+    row.innerHTML =
+      '<span class="no">' + String(i + 1).padStart(2, '0') + '</span>' +
+      '<span class="ens">' + (a.ens || a.operator) + local + '</span>' +
+      '<span class="operator">' + (a.operator || '') + '</span>' +
+      '<span class="endpoint">' + (a.endpoint || '') + '</span>' +
+      '<span class="count-d">' + (a.delivered || 0) + '</span>' +
+      '<span class="count-m">' + (a.missed || 0) + '</span>' +
+      '<span class="rel"><span class="bar"><i style="width:' + rel + '%"></i></span><span class="pct">' + rel + '%</span></span>';
+    rows.appendChild(row);
+  });
+}
+load();
+setInterval(load, 15000);
+</script>
+</body>
+</html>
