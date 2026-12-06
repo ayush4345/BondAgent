@@ -50,8 +50,6 @@ demo/
   sim.js               22-assertion settlement spec (node demo/sim.js)
   verify.test.js       8-assertion payment verifier (mocked mirror node)
   run-demo.js          both demo scenes through the real HTTP API
-docs/                  HCS schema, ENS guide, demo video script, limitations,
-                       SUBMISSION.md (the ETHGlobal form text)
 ```
 
 ## Run it (30 seconds, no install)
@@ -66,7 +64,7 @@ node agent/src/ens.js --show   # the ENS trust records (dry-run)
 
 The dashboard's **Auto-demo** cards play Scene 1 (delivered) and Scene 2
 (timeout) with narration — start a screen recorder, click, done: that's the
-submission video (script: docs/DEMO_SCRIPT.md).
+submission video.
 
 ## Deploy the contracts
 
@@ -81,8 +79,7 @@ Then set `CONTRACT_ADDRESS`, `HCS_TOPIC_ID`, `HEDERA_OPERATOR_ID/KEY` in
 `.env` (copy `.env.example`), `npm i @hashgraph/sdk`, and the agent service
 switches itself to live mode: contract = source of truth, HCS = audit trail,
 mirror node = payment verification. `node agent/src/create-topic.js` creates
-the HCS topic; `node agent/src/ens.js --apply` writes the ENS records
-(docs/ENS.md). The ETHGlobal form text is ready in docs/SUBMISSION.md.
+the HCS topic; `node agent/src/ens.js --apply` writes the ENS records.
 
 ## Prize tracks
 
@@ -91,6 +88,3 @@ the HCS topic; `node agent/src/ens.js --apply` writes the ENS records
 | **Hedera** ($15K) | The market runs on Hedera EVM; HCS consensus timestamps are the neutral clock; block.timestamp is consensus time; x402 payments in HBAR/USDC |
 | **ENS** ($5K) | Agent identity; text records carry reliability + pointers to the HCS topic |
 | **Particle CS** ($1.75K) | Official @bloxchain/contracts v2.0.0 BasicAccount wired as guard via `setGuard()` — integration tested (4/4). Agent proposes, humans approve via time-locked workflow |
-| **Tachi** (not used) | Bitcoin-rail variant documented in git history/notes; the 2-day build focused the Hedera configuration |
-
-See docs/KNOWN_LIMITATIONS.md for the honest gaps.
