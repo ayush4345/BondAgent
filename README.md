@@ -15,7 +15,7 @@ flowchart LR
     Agent["Agent server<br/>402 endpoint · bond pricing"] -->|"posts bond · settles"| Market
     Stakers["Stakers"] -->|"stake DELIVER / MISS"| Market
     Market -->|"lifecycle events · consensus timestamps"| HCS["HCS topic<br/>JOB_POSTED → SETTLED"]
-    Market -.->|"reliability records"| ENS["ENS<br/>trust profile · bond quote"]
+    Market -.->|"reliability records"| ENS["ENSv2 namespace<br/>agent subnames · trust profile · bond quote"]
     Market -->|"verify payments"| Mirror["Mirror node"]
     Market -->|"admin: propose"| Council["Council guard<br/>@bloxchain BasicAccount"]
     Council -.->|"time-locked approve"| Market
@@ -123,6 +123,7 @@ node demo/verify.test.js # 8 payment-verification assertions (mocked mirror)
 node demo/run-demo.js    # full x402 flow, both scenes, live odds
 node agent/src/server.js && open http://localhost:3000   # dashboard
 node agent/src/ens.js --show   # the ENS trust records (dry-run)
+node agent/src/ensv2.js --show # the ENSv2 namespace plan (dry-run)
 ```
 
 The dashboard's **Auto-demo** cards play Scene 1 (delivered) and Scene 2
@@ -149,5 +150,5 @@ the HCS topic; `node agent/src/ens.js --apply` writes the ENS records.
 | Track | Where it's used |
 |---|---|
 | **Hedera** ($15K) | The market runs on Hedera EVM; HCS consensus timestamps are the neutral clock; block.timestamp is consensus time; x402 payments in HBAR/USDC |
-| **ENS** ($5K) | Agent identity; text records carry reliability + pointers to the HCS topic |
+| **ENS** ($5K) | ENSv2 namespace: each agent's identity is an ERC-1155 subname token (bondbot.bondagent.eth) issued from a UserRegistry, with text records carrying reliability + pointers to the HCS topic |
 | **Particle CS** ($1.75K) | Official @bloxchain/contracts v2.0.0 BasicAccount wired as guard via `setGuard()` — integration tested (4/4). Agent proposes, humans approve via time-locked workflow |
