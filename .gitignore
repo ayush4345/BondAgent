@@ -5,3 +5,4 @@ contracts/cache/
 *.log
 .DS_Store
 docs/
+video/
