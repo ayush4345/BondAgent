@@ -10,6 +10,7 @@ const {
   RESOLVER_ROOT_ROLES,
   plan,
   makeCommitment,
+  dnsEncode,
 } = require("../../agent/src/ensv2.js");
 
 describe("ENSV2 namespace bootstrap (agent/src/ensv2.js)", () => {
@@ -94,5 +95,31 @@ describe("ENSV2 namespace bootstrap (agent/src/ensv2.js)", () => {
     expect(p.steps).to.have.length(6);
     expect(p.roleBitmaps.namespaceRoot).to.match(/^0x[0-9a-f]+$/);
     expect(p.duration).to.equal("31536000s (1 year)");
+  });
+
+  it("encodes the DEPLOYED contract ABI selectors (ensjs-abi, src/v2)", () => {
+    const resolverInit = new ethers.Interface(["function initialize((address account, uint256 roleBitmap)[] grants, bytes[] calls)"]);
+    const userRegistryInit = new ethers.Interface(["function initialize((address account, uint256 roleBitmap)[] grants)"]);
+    const setText = new ethers.Interface(["function setText(bytes name, string key, string value)"]);
+    // selectors documented in @ensdomains/ensjs-abi
+    expect(resolverInit.getFunction("initialize").selector).to.equal("0x33cc44a0");
+    expect(userRegistryInit.getFunction("initialize").selector).to.equal("0x37cb53a8");
+    expect(setText.getFunction("setText").selector).to.equal("0xc7279f88");
+  });
+
+  it("DNS-encodes names the way the deployed resolver keys records", () => {
+    // bondbot.bondagent.eth -> [7]bondbot [9]bondagent [3]eth [0]
+    expect(dnsEncode("bondbot.bondagent.eth")).to.equal(
+      "0x07" + Buffer.from("bondbot").toString("hex") +
+      "09" + Buffer.from("bondagent").toString("hex") +
+      "03" + Buffer.from("eth").toString("hex") + "00"
+    );
+    expect(dnsEncode("bondagent.eth")).to.equal(
+      "0x09" + Buffer.from("bondagent").toString("hex") +
+      "03" + Buffer.from("eth").toString("hex") + "00"
+    );
+    // every label is length-prefixed and the name is null-terminated
+    expect(dnsEncode("a.b.eth").endsWith("00")).to.be.true;
+    expect(() => dnsEncode("bad..name.eth")).to.throw();
   });
 });

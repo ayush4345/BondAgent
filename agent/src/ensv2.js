@@ -3,16 +3,23 @@
  *
  * Stands up a hierarchical namespace on ENSv2 (Sepolia, canonical deployment):
  *
- *   1. deploy a PermissionedResolver proxy (VerifiableFactory, CREATE2)
+ *   1. deploy a PermissionedResolver proxy (VerifiableFactory, CREATE2),
+ *      initialized with a Grant[] of root roles
  *   2. deploy a UserRegistry proxy — the namespace's own subname registry,
  *      where each agent identity is an ERC-1155 token
  *   3. register <ns>.eth via the ETHRegistrar (commit-reveal, paid in the
  *      ENS mock USDC) with the UserRegistry as subregistry and the resolver
  *   4. issue the agent a subname (<agent>.<ns>.eth) as a transferable token
  *      carrying its own role bitmap
- *   5. write the trust records on the resolver, keyed by namehash
+ *   5. write the trust records on the resolver, keyed by DNS-encoded name
  *   6. resolve them back the way a buyer agent would: walk
- *      ETHRegistry -> UserRegistry -> resolver (no indexer needed)
+ *      ETHRegistry -> UserRegistry -> resolver.resolve (no indexer needed)
+ *
+ * IMPORTANT: this file targets the *deployed* ENSv2 contracts, whose ABI is
+ * shipped in @ensdomains/ensjs (ensjs-abi/src/v2). It differs from the
+ * contracts-v2 main-branch source: initializers take Grant[] tuples
+ * (IEACGrantInitializable), and resolver setters take the DNS-encoded name
+ * (bytes), not a bytes32 node.
  *
  * Modes:
  *   node src/ensv2.js --show             print the plan + record set (dry-run,
@@ -112,23 +119,38 @@ const RESOLVER_ROOT_ROLES =
   RESOLVER_ROLES.UPGRADE | RA(31);
 
 // ---------------------------------------------------------------------------
+// DNS wire-format encoding (ENSIP-10 / ENSIP-15 labels) — zero dependencies.
+// The deployed resolver's setters and resolve() key records by the
+// DNS-encoded name, not by a bytes32 node.
+// ---------------------------------------------------------------------------
+function dnsEncode(name) {
+  const out = [];
+  for (const label of name.replace(/\.eth$/, "").split(".").concat(["eth"])) {
+    if (!label) throw new Error("empty label in " + name);
+    out.push(Buffer.from([label.length]), label);
+  }
+  out.push(Buffer.from([0]));
+  return "0x" + Buffer.concat(out.map((b) => Buffer.isBuffer(b) ? b : Buffer.from(b, "utf8"))).toString("hex");
+}
+
+// ---------------------------------------------------------------------------
 // Plan (pure data — safe for the zero-dependency demo)
 // ---------------------------------------------------------------------------
 const ONE_YEAR = 31536000n;
 
-function plan({ namespace = "bondagent", agent = "bondbot", paymentToken = ENSV2_SEPOLIA.mockUsdc, duration = ONE_YEAR, resolverSalt = 1n, registrySalt = 2n } = {}) {
+function plan({ namespace = "bondagent", agent = "bondbot", paymentToken = ENSV2_SEPOLIA.mockUsdc, duration = ONE_YEAR } = {}) {
   return {
     chain: "sepolia",
     namespace: `${namespace}.eth`,
     agentName: `${agent}.${namespace}.eth`,
     contracts: ENSV2_SEPOLIA,
     steps: [
-      "1. deployProxy(PermissionedResolverImpl) -> resolver, initialize(admin, SET_TEXT|SET_ADDR|CLEAR|UPGRADE)",
-      "2. deployProxy(UserRegistryImpl)        -> namespace subname registry, initialize(admin, REGISTRAR|RENEW|UNREGISTER|UPGRADE)",
-      "3. mockUSDC.mint(admin, price) -> approve(ETHRegistrar) -> commit -> register('" + namespace + "', subregistry=UserRegistry, resolver=Resolver)",
-      "4. UserRegistry.register('" + agent + "', owner, resolver, agentRoleBitmap, expiry)  // ERC-1155 identity token",
-      "5. resolver.setText(namehash('" + agent + "." + namespace + ".eth'), key, value)   // the trust records",
-      "6. walk ETHRegistry -> UserRegistry -> resolver to resolve          // the buyer's pre-pay check",
+      "1. deployProxy(PermissionedResolverImpl) -> resolver, initialize(Grant[{admin, SET_TEXT|SET_ADDR|CLEAR|UPGRADE}], calls: [])",
+      "2. deployProxy(UserRegistryImpl)        -> namespace subname registry, initialize(Grant[{admin, REGISTRAR|RENEW|UNREGISTER|UPGRADE}])",
+      `3. mockUSDC.mint(admin, price) -> approve(ETHRegistrar) -> commit -> register('${namespace}', subregistry=UserRegistry, resolver=Resolver)`,
+      `4. UserRegistry.register('${agent}', owner, resolver, agentRoleBitmap, expiry)  // ERC-1155 identity token`,
+      `5. resolver.setText(dnsEncode('${agent}.${namespace}.eth'), key, value)           // the trust records`,
+      "6. walk ETHRegistry -> UserRegistry -> resolver.resolve(dnsEncode(name), text()) // the buyer's pre-pay check",
     ],
     roleBitmaps: {
       namespaceRoot: "0x" + NAMESPACE_ROOT_ROLES.toString(16),
@@ -141,21 +163,24 @@ function plan({ namespace = "bondagent", agent = "bondbot", paymentToken = ENSV2
 }
 
 // ---------------------------------------------------------------------------
-// Live mode (lazy ethers import so the demo stays zero-dependency)
+// Live mode (lazy ethers import so the demo stays zero-dependency).
+// ABIs mirror the *deployed* contracts (@ensdomains/ensjs-abi, src/v2).
 // ---------------------------------------------------------------------------
 const FACTORY_ABI = [
   "function deployProxy(address implementation, uint256 salt, bytes data) returns (address)",
   "function predictProxyAddress(address deployer, uint256 salt) view returns (address)",
 ];
+// IEACGrantInitializable.initialize(Grant[] grants) — selector 0x37cb53a8
 const USER_REGISTRY_ABI = [
-  "function initialize(address rootAccount, uint256 roleBitmap)",
+  "function initialize((address account, uint256 roleBitmap)[] grants)",
   "function register(string label, address owner, address registry, address resolver, uint256 roleBitmap, uint64 expiry) returns (uint256)",
   "function getResolver(string label) view returns (address)",
 ];
+// PermissionedResolver.initialize(Grant[] grants, bytes[] calls) — selector 0x33cc44a0
 const RESOLVER_ABI = [
-  "function initialize(address admin, uint256 roleBitmap, bytes[] setters)",
-  "function setText(bytes32 node, string key, string value)",
-  "function text(bytes32 node, string key) view returns (string)",
+  "function initialize((address account, uint256 roleBitmap)[] grants, bytes[] calls)",
+  "function setText(bytes name, string key, string value)", // selector 0xc7279f88
+  "function resolve(bytes name, bytes data) view returns (bytes)",
 ];
 const ETH_REGISTRY_ABI = [
   "function getSubregistry(string label) view returns (address)",
@@ -166,12 +191,13 @@ const REGISTRAR_ABI = [
   "function register(string label, address owner, bytes32 secret, address subregistry, address resolver, uint64 duration, address paymentToken, bytes32 referrer) returns (uint256)",
   "function isAvailable(string label) view returns (bool)",
   "function getRegisterPrice(string label, uint64 duration, address paymentToken) view returns (uint256 base, uint256 premium)",
-  "function MIN_COMMITMENT_AGE() view returns (uint64)",
 ];
 const ERC20_ABI = [
   "function mint(address to, uint256 amount)",
   "function approve(address spender, uint256 amount) returns (bool)",
 ];
+// v1-profile text getter, passed through resolver.resolve() (IExtendedResolver)
+const TEXT_GETTER_ABI = ["function text(bytes32 node, string key) view returns (string)"];
 
 async function wallet(ethers) {
   const { ENS_RPC, ENS_PRIVATE_KEY } = process.env;
@@ -201,23 +227,28 @@ async function setup(ethers, ns) {
     throw new Error(`"${ns}.eth" is not available on Sepolia — pick another ENS_NAMESPACE_LABEL.`);
   }
 
-  // 1. resolver proxy — per-account Permissioned Resolver via CREATE2
+  // proxy addresses are CREATE2-deterministic: predict, deploy only if absent
+  const deploy = async (impl, salt, data) => {
+    const predicted = await factory.predictProxyAddress(w.address, salt);
+    if ((await w.provider.getCode(predicted)) !== "0x") {
+      console.log(`  ${predicted} already deployed — skipping`);
+      return predicted;
+    }
+    await (await factory.deployProxy(impl, salt, data)).wait();
+    return predicted;
+  };
+
+  // 1. resolver proxy — per-account Permissioned Resolver, Grant[]-initialized
   const resolverData = new ethers.Interface(RESOLVER_ABI).encodeFunctionData("initialize", [
-    w.address, RESOLVER_ROOT_ROLES, [],
+    [{ account: w.address, roleBitmap: RESOLVER_ROOT_ROLES }], [],
   ]);
-  const txR = await factory.deployProxy(ENSV2_SEPOLIA.permissionedResolverImpl, 1n, resolverData);
-  const recR = await txR.wait();
-  const evR = factory.interface.parseLog(recR.logs[0]); // ProxyDeployed
-  const resolver = evR.args.proxyAddress;
+  const resolver = await deploy(ENSV2_SEPOLIA.permissionedResolverImpl, 1n, resolverData);
 
   // 2. UserRegistry proxy — the namespace's subname registry
   const registryData = new ethers.Interface(USER_REGISTRY_ABI).encodeFunctionData("initialize", [
-    w.address, NAMESPACE_ROOT_ROLES,
+    [{ account: w.address, roleBitmap: NAMESPACE_ROOT_ROLES }],
   ]);
-  const txU = await factory.deployProxy(ENSV2_SEPOLIA.userRegistryImpl, 2n, registryData);
-  const recU = await txU.wait();
-  const evU = factory.interface.parseLog(recU.logs[0]); // ProxyDeployed
-  const userRegistry = evU.args.proxyAddress;
+  const userRegistry = await deploy(ENSV2_SEPOLIA.userRegistryImpl, 2n, registryData);
 
   console.log("  resolver proxy:", resolver);
   console.log("  user registry :", userRegistry);
@@ -236,9 +267,8 @@ async function setup(ethers, ns) {
     subregistry: userRegistry, resolver, duration, referrer: ethers.ZeroHash,
   });
   await (await registrar.commit(commitment)).wait();
-  const minAge = await registrar.MIN_COMMITMENT_AGE();
-  console.log(`  committed; waiting ${minAge}s for the commitment to age…`);
-  await new Promise((r) => setTimeout(r, Number(minAge) * 1000 + 5000));
+  console.log("  committed; waiting 90s for the commitment to age…");
+  await new Promise((r) => setTimeout(r, 95000));
 
   await (await registrar.register(ns, w.address, secret, userRegistry, resolver, duration, await token.getAddress(), ethers.ZeroHash)).wait();
   console.log(`  registered ${ns}.eth — subregistry=UserRegistry, resolver=Resolver`);
@@ -246,24 +276,23 @@ async function setup(ethers, ns) {
   return { resolver, userRegistry };
 }
 
-async function issue(ethers, label, { resolver, userRegistry }, records) {
+async function issue(ethers, label, { resolver, userRegistry }, records, ns) {
   const w = await wallet(ethers);
   const reg = new ethers.Contract(userRegistry, USER_REGISTRY_ABI, w);
   const res = new ethers.Contract(resolver, RESOLVER_ABI, w);
-  const fullName = `${label}.bondagent.eth`;
-  const ns = process.env.ENS_NAMESPACE_LABEL || "bondagent";
+  const fullName = `${label}.${ns}.eth`;
 
   // 4. the agent's subname, as an ERC-1155 token with its own role bitmap
   const expiry = BigInt(Math.floor(Date.now() / 1000)) + ONE_YEAR;
   const tx = await reg.register(label, w.address, ethers.ZeroAddress, resolver, AGENT_TOKEN_ROLES, expiry);
   await tx.wait();
-  console.log(`  issued ${label}.${ns}.eth (ERC-1155 identity token, transferable)`);
+  console.log(`  issued ${fullName} (ERC-1155 identity token, transferable)`);
 
-  // 5. the trust records
-  const node = ethers.namehash(`${label}.${ns}.eth`);
+  // 5. the trust records, keyed by DNS-encoded name
+  const nameBytes = dnsEncode(fullName);
   for (const [key, value] of Object.entries(records)) {
     if (!value || ["url", "com.twitter", "avatar"].includes(key)) continue;
-    const t = await res.setText(node, key, String(value));
+    const t = await res.setText(nameBytes, key, String(value));
     await t.wait();
     console.log(`  set ${key} = ${value}`);
   }
@@ -281,10 +310,13 @@ async function resolve(ethers, name) {
   const resolver = await reg.getResolver(agent);
   if (resolver === ethers.ZeroAddress) throw new Error(`no resolver for ${name} — run --issue first`);
   const res = new ethers.Contract(resolver, RESOLVER_ABI, provider);
-  const node = ethers.namehash(`${agent}.${ns}.eth`);
-  console.log(`\nResolving ${name} (registry walk, no indexer):\n`);
+  const getter = new ethers.Interface(TEXT_GETTER_ABI);
+  const node = ethers.namehash(name);
+  console.log(`\nResolving ${name} via ${resolver} (registry walk, no indexer):\n`);
   for (const key of ["bond.contract", "bond.hcs.topic", "bond.reliability.pct", "bond.reliability.delivered", "bond.reliability.missed", "bond.next.bond.usdc"]) {
-    const value = await res.text(node, key);
+    const inner = getter.encodeFunctionData("text", [node, key]);
+    const raw = await res.resolve(dnsEncode(name), inner);
+    const value = getter.decodeFunctionResult("text", raw)[0];
     console.log(`  ${key.padEnd(28)} ${value}`);
   }
 }
@@ -309,10 +341,11 @@ async function main() {
   if (mode === "--show") {
     console.log("\nENSv2 namespace plan\n");
     console.log(JSON.stringify(plan({ namespace: ns, agent }), null, 2));
-    console.log("\nTrust records for " + agent + "." + ns + ".eth:\n");
+    console.log(`\nTrust records for ${agent}.${ns}.eth:\n`);
     for (const [k, v] of Object.entries(records)) {
       if (!["url", "com.twitter", "avatar"].includes(k)) console.log(`  ${k.padEnd(28)} ${v}`);
     }
+    console.log(`\nDNS-encoded ${agent}.${ns}.eth: ${dnsEncode(agent + "." + ns + ".eth")}`);
     console.log("\nDry-run only. Setup with: node src/ensv2.js --setup  (needs ENS_RPC/ENS_PRIVATE_KEY + ethers)");
     return;
   }
@@ -332,7 +365,7 @@ async function main() {
     const resolver = process.env.ENS_RESOLVER, userRegistry = process.env.ENS_USER_REGISTRY;
     if (!resolver || !userRegistry) { console.error("--issue needs ENS_RESOLVER and ENS_USER_REGISTRY from --setup in .env"); process.exit(1); }
     console.log(`\nIssuing ${agent}.${ns}.eth…\n`);
-    await issue(ethers, agent, { resolver, userRegistry }, records);
+    await issue(ethers, agent, { resolver, userRegistry }, records, ns);
   } else if (mode === "--resolve") {
     await resolve(ethers, arg || `${agent}.${ns}.eth`);
   } else {
@@ -342,4 +375,7 @@ async function main() {
 }
 
 if (require.main === module) main();
-module.exports = { ENSV2_SEPOLIA, REGISTRY_ROLES, RESOLVER_ROLES, NAMESPACE_ROOT_ROLES, AGENT_TOKEN_ROLES, RESOLVER_ROOT_ROLES, plan, makeCommitment };
+module.exports = {
+  ENSV2_SEPOLIA, REGISTRY_ROLES, RESOLVER_ROLES, NAMESPACE_ROOT_ROLES, AGENT_TOKEN_ROLES,
+  RESOLVER_ROOT_ROLES, plan, makeCommitment, dnsEncode,
+};
