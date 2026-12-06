@@ -124,6 +124,7 @@ node demo/run-demo.js    # full x402 flow, both scenes, live odds
 node agent/src/server.js && open http://localhost:3000   # dashboard
 node agent/src/ens.js --show   # the ENS trust records (dry-run)
 node agent/src/ensv2.js --show # the ENSv2 namespace plan (dry-run)
+node agent/src/ensv2.js --resolve bondbot.bondagent.eth  # live trust profile (Sepolia)
 ```
 
 The dashboard's **Auto-demo** cards play Scene 1 (delivered) and Scene 2
@@ -145,10 +146,32 @@ switches itself to live mode: contract = source of truth, HCS = audit trail,
 mirror node = payment verification. `node agent/src/create-topic.js` creates
 the HCS topic; `node agent/src/ens.js --apply` writes the ENS records.
 
+## Live deployments
+
+Everything below is deployed and verifiable — no local-only claims.
+
+| What | Where | Address / ID |
+|---|---|---|
+| BondMarket (escrow + parimutuel pools) | Hedera testnet | `0xdDbCeC387c6A496855298B34B2e3BD871c2934AA` |
+| HCS lifecycle topic (consensus timestamps) | Hedera testnet | `0.0.9862071` |
+| `bondagent.eth` namespace, via ENSv2 ETHRegistrar | ENSv2 on Sepolia | UserRegistry subregistry `0x937aB21b4268109C13f8524f99CB18c27ce085E2` |
+| `bondbot.bondagent.eth` — agent identity, transferable ERC-1155 subname | ENSv2 on Sepolia | PermissionedResolver `0xE1F812F7326c70E16148DEd1a97ad2DCC83f5f77` |
+
+Resolve the live trust profile (registry walk, no indexer):
+
+```
+bond.contract              0xdDbCeC387c6A496855298B34B2e3BD871c2934AA
+bond.hcs.topic             0.0.9862071
+bond.reliability.pct       50
+bond.reliability.delivered 0
+bond.reliability.missed    0
+bond.next.bond.usdc        300
+```
+
 ## Prize tracks
 
 | Track | Where it's used |
 |---|---|
 | **Hedera** ($15K) | The market runs on Hedera EVM; HCS consensus timestamps are the neutral clock; block.timestamp is consensus time; x402 payments in HBAR/USDC |
-| **ENS** ($5K) | ENSv2 namespace: each agent's identity is an ERC-1155 subname token (bondbot.bondagent.eth) issued from a UserRegistry, with text records carrying reliability + pointers to the HCS topic |
+| **ENS** ($5K) | **Deployed on the ENSv2 Sepolia network**: each agent's identity is an ERC-1155 subname token (bondbot.bondagent.eth) issued from our UserRegistry, with text records carrying reliability + pointers to the HCS topic — live-resolvable today |
 | **Particle CS** ($1.75K) | Official @bloxchain/contracts v2.0.0 BasicAccount wired as guard via `setGuard()` — integration tested (4/4). Agent proposes, humans approve via time-locked workflow |
