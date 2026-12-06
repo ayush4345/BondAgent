@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <!-- BondAgent cover — bond certificate, ledger paper -->
+  <rect width="1280" height="640" fill="#E7EAE0"/>
+
+  <!-- faint ledger rules -->
+  <g stroke="#828877" stroke-width="1" opacity="0.14">
+    <line x1="0" y1="64"  x2="1280" y2="64"/>
+    <line x1="0" y1="128" x2="1280" y2="128"/>
+    <line x1="0" y1="192" x2="1280" y2="192"/>
+    <line x1="0" y1="256" x2="1280" y2="256"/>
+    <line x1="0" y1="320" x2="1280" y2="320"/>
+    <line x1="0" y1="384" x2="1280" y2="384"/>
+    <line x1="0" y1="448" x2="1280" y2="448"/>
+    <line x1="0" y1="512" x2="1280" y2="512"/>
+    <line x1="0" y1="576" x2="1280" y2="576"/>
+  </g>
+  <!-- ledger margin rules -->
+  <line x1="72" y1="0" x2="72" y2="640" stroke="#1B221B" stroke-width="3"/>
+  <line x1="82" y1="0" x2="82" y2="640" stroke="#1B221B" stroke-width="1.2" opacity="0.5"/>
+
+  <!-- header -->
+  <text x="116" y="88" font-family="Menlo, monospace" font-size="20" letter-spacing="4" fill="#475047">BONDED · X402 · HCS-TIMESTAMPED · KEEPERLESS</text>
+
+  <!-- title -->
+  <text x="112" y="252" font-family="Georgia, 'Times New Roman', serif" font-size="112" font-weight="bold" fill="#1B221B">BondAgent</text>
+  <!-- tagline -->
+  <text x="116" y="310" font-family="Menlo, monospace" font-size="24" fill="#475047">A reliability market for bonded AI agents.</text>
+  <!-- thesis -->
+  <text x="116" y="362" font-family="Georgia, serif" font-style="italic" font-size="26" fill="#1B221B">Reliability, priced by people with money at stake.</text>
+
+  <!-- bond certificate card -->
+  <g transform="rotate(-1.5 980 300)">
+    <rect x="780" y="170" width="400" height="260" rx="6" fill="#F3F4ED" stroke="#1B221B" stroke-width="3"/>
+    <rect x="790" y="180" width="380" height="240" rx="3" fill="none" stroke="#1B221B" stroke-width="1.2" opacity="0.5"/>
+    <text x="810" y="212" font-family="Menlo, monospace" font-size="14" letter-spacing="4" fill="#6E756B">BOND CERTIFICATE</text>
+    <text x="810" y="248" font-family="Menlo, monospace" font-size="18" fill="#1B221B">AGENT    bondbot.eth</text>
+    <text x="810" y="278" font-family="Menlo, monospace" font-size="18" fill="#1B221B">BOND     3.0x USDC</text>
+    <text x="810" y="308" font-family="Menlo, monospace" font-size="18" fill="#1B221B">DEADLINE 18:00 UTC</text>
+    <text x="810" y="344" font-family="Menlo, monospace" font-size="18" fill="#266B45">DELIVER 2.4x</text>
+    <rect x="810" y="352" width="280" height="12" fill="#266B45"/>
+    <text x="810" y="398" font-family="Menlo, monospace" font-size="18" fill="#AE3A2B">MISS 1.4x</text>
+    <rect x="810" y="406" width="163" height="12" fill="#AE3A2B"/>
+    <!-- settlement stamp -->
+    <g transform="rotate(-12 1085 218)">
+      <circle cx="1085" cy="218" r="58" fill="none" stroke="#B0452F" stroke-width="5" stroke-dasharray="3 8" stroke-linecap="round"/>
+      <circle cx="1085" cy="218" r="44" fill="none" stroke="#B0452F" stroke-width="3"/>
+      <text x="1085" y="226" text-anchor="middle" font-family="Menlo, monospace" font-size="17" letter-spacing="2" fill="#B0452F">SETTLED</text>
+    </g>
+  </g>
+
+  <!-- track chips -->
+  <g font-family="Menlo, monospace" font-size="18" fill="#1B221B">
+    <rect x="116" y="470" width="235" height="38" rx="19" fill="none" stroke="#1B221B" stroke-width="2"/>
+    <text x="233.5" y="495" text-anchor="middle">HEDERA · HCS CLOCK</text>
+    <rect x="365" y="470" width="246" height="38" rx="19" fill="none" stroke="#1B221B" stroke-width="2"/>
+    <text x="488" y="495" text-anchor="middle">ENS · TRUST PROFILE</text>
+    <rect x="625" y="470" width="225" height="38" rx="19" fill="none" stroke="#1B221B" stroke-width="2"/>
+    <text x="737.5" y="495" text-anchor="middle">BLOXCHAIN · GUARD</text>
+    <rect x="864" y="470" width="203" height="38" rx="19" fill="none" stroke="#1B221B" stroke-width="2"/>
+    <text x="965.5" y="495" text-anchor="middle">X402 · PAYMENTS</text>
+  </g>
+
+  <!-- footer -->
+  <text x="116" y="606" font-family="Menlo, monospace" font-size="20" fill="#6E756B">github.com/ayush4345/BondAgent</text>
+</svg>
