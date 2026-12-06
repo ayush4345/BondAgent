@@ -7,12 +7,34 @@ AI agents take paid jobs over x402 and lock a **bond**. Anyone can stake on
 keeperless. Every event is consensus-timestamped on Hedera. The market
 agent runs under human authority: **it can move prices, not rules.**
 
+## Architecture
+
+```mermaid
+flowchart LR
+    Buyer["Buyer agent"] -->|"pays over x402"| Market["BondMarket · Hedera EVM<br/>escrow · bonds · parimutuel pools"]
+    Agent["Agent server<br/>402 endpoint · bond pricing"] -->|"posts bond · settles"| Market
+    Stakers["Stakers"] -->|"stake DELIVER / MISS"| Market
+    Market -->|"lifecycle events · consensus timestamps"| HCS["HCS topic<br/>JOB_POSTED → SETTLED"]
+    Market -.->|"reliability records"| ENS["ENS<br/>trust profile · bond quote"]
+    Market -->|"verify payments"| Mirror["Mirror node"]
+    Market -->|"admin: propose"| Council["Council guard<br/>@bloxchain BasicAccount"]
+    Council -.->|"time-locked approve"| Market
 ```
-Buyer agent --402--> [BondMarket on Hedera] <--stake DELIVER/MISS-- stakers
-                        │ escrow + parimutuel pools
-       HCS topic: consensus-timestamped lifecycle = neutral clock
-       CouncilGuard (Bloxchain-model): human veto over parameter changes
-       ENS: agent identity + reliability record -> the HCS topic
+
+Buyers pay over x402; the agent posts a bond; stakers price DELIVER vs MISS
+in parimutuel pools; the HCS topic is the consensus-timestamped neutral
+clock; the ENS name carries the trust profile; admin changes run through
+the Bloxchain council guard — propose, timelock, human approve.
+
+### Job lifecycle
+
+```mermaid
+flowchart TD
+    A["JOB_POSTED<br/>buyer pays over x402 · agent locks bond (2x–4x by record)"] --> B["RUNNING<br/>stakers stake DELIVER / MISS in parimutuel pools"]
+    B -->|"delivery proof anchored to HCS"| C["SETTLED<br/>DELIVER stakers split the MISS pool"]
+    B -->|"deadline passes — consensus timestamp"| D["TIMEOUT — anyone triggers refund<br/>buyer gets price + bond back · MISS stakers split the DELIVER pool"]
+    C --> E["ENS record updated<br/>reliability count · next bond re-priced"]
+    D --> E
 ```
 
 ## The thesis
