@@ -5,63 +5,40 @@
  * same rule the rest of the server follows. Writes (register / recordOutcome)
  * are operator actions done via contracts/scripts/registry-cli.js.
  *
- * snapshot() returns six flat arrays:
- *   address[] operators, string[] ensNames, string[] endpoints,
+ * snapshot() returns six flat arrays of fixed-width words:
+ *   address[] operators, bytes32[] ensNames, bytes32[] endpoints,
  *   uint64[] delivered, uint64[] missed, uint64[] lastActiveAt
+ *
+ * Fixed words (no dynamic strings) keep this decoder to a dozen lines.
  */
 
 const RPC = process.env.HEDERA_RPC || "https://testnet.hashio.io/api";
 const SNAPSHOT_SELECTOR = "0x9711715a"; // keccak256("snapshot()")[:4]
 
-/** Minimal ABI decode of the snapshot() return payload. */
 function decodeSnapshot(hex) {
   const buf = Buffer.from(hex.replace(/^0x/, ""), "hex");
   const word = (i) => buf.subarray(i * 32, i * 32 + 32);
   const num = (i) => BigInt("0x" + word(i).toString("hex"));
 
-  // Head: six 32-byte offsets (relative to the start of the return data).
-  const off = (k) => Number(num(k));
-
-  const readArray = (base, read) => {
-    const len = Number(num(base / 32));
+  // Head: six offsets, each pointing at an array: [len, elem...]
+  const arr = (k) => {
+    const base = Number(num(k)) / 32; // array length index
+    const len = Number(num(base));
     const out = [];
-    for (let i = 0; i < len; i++) out.push(read(base + 32 + i * 32));
+    for (let i = 0; i < len; i++) out.push(word(base + 1 + i));
     return out;
   };
+  const b32str = (w) => w.subarray(0, w.indexOf(0) === -1 ? 32 : w.indexOf(0)).toString("utf8");
 
-  const addrAt = (p) => "0x" + word(p / 32).subarray(12).toString("hex");
-  const u64At = (p) => Number(num(p / 32));
-
-  // string[] needs per-element inner offsets, each relative to its own
-  // array data start (the section right after the array length).
-  const stringArrayAt = (base) => {
-    const len = Number(num(base / 32));
-    const dataStart = base + 32; // where the element offsets live
-    const out = [];
-    for (let i = 0; i < len; i++) {
-      const elemOff = Number(num((dataStart + i * 32) / 32));
-      const strStart = dataStart + elemOff;
-      const strLen = Number(num(strStart / 32));
-      out.push(buf.subarray(strStart + 32, strStart + 32 + strLen).toString("utf8"));
-    }
-    return out;
-  };
-
-  const o = [off(0), off(1), off(2), off(3), off(4), off(5)];
-  const operators = readArray(o[0], addrAt);
-  const ens = stringArrayAt(o[1]);
-  const endpoints = stringArrayAt(o[2]);
-  const delivered = readArray(o[3], u64At);
-  const missed = readArray(o[4], u64At);
-  const lastActiveAt = readArray(o[5], u64At);
-
-  return operators.map((op, i) => ({
-    operator: op,
-    ens: ens[i],
-    endpoint: endpoints[i],
-    delivered: delivered[i],
-    missed: missed[i],
-    lastActiveAt: lastActiveAt[i],
+  const [ops, ens, eps, del, mis, act] = [0, 1, 2, 3, 4, 5].map(arr);
+  const u64 = (w) => Number(w.readBigUInt64BE(24)); // right-aligned in the 32-byte ABI word
+  return ops.map((op, i) => ({
+    operator: "0x" + op.subarray(12).toString("hex"),
+    ens: b32str(ens[i]),
+    endpoint: b32str(eps[i]),
+    delivered: u64(del[i]),
+    missed: u64(mis[i]),
+    lastActiveAt: u64(act[i]),
   }));
 }
 

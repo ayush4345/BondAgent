@@ -8,20 +8,23 @@ pragma solidity ^0.8.24;
  * running deliver/miss record. The directory is the discovery layer for
  * BondAgent: buyers find agents here, agents prove they exist here.
  *
+ * ENS name and endpoint are bytes32 (right-padded, ≤32 chars each): real
+ * ENS labels fit comfortably, and fixed words keep zero-dependency clients
+ * (the agent server decodes eth_call results with plain JS) simple — no
+ * dynamic string offsets. It also keeps initcode well under the testnet
+ * contract-creation size cap.
+ *
  * Registration is self-service: any operator key may register once.
  * Stats are currently self-reported by the operator (recordOutcome); the
  * honest end-state is a BondMarket hook writing outcomes directly, so the
  * record could not lie. The event stream here plus BondMarket's own events
  * make misreporting publicly detectable in the meantime.
- *
- * Flat snapshot() return keeps zero-dependency clients (the agent server
- * decodes eth_call results with plain JS) simple.
  */
 contract AgentRegistry {
     struct Agent {
         address operator;
-        string ensName;
-        string endpoint;
+        bytes32 ensName;
+        bytes32 endpoint;
         uint64 delivered;
         uint64 missed;
         uint64 registeredAt;
@@ -32,8 +35,8 @@ contract AgentRegistry {
     mapping(address => Agent) private agents;
     address[] public keys;
 
-    event Registered(address indexed operator, string ensName, string endpoint, uint64 timestamp);
-    event EndpointUpdated(address indexed operator, string endpoint, uint64 timestamp);
+    event Registered(address indexed operator, bytes32 ensName, bytes32 endpoint, uint64 timestamp);
+    event EndpointUpdated(address indexed operator, bytes32 endpoint, uint64 timestamp);
     event Outcome(address indexed operator, bool delivered, uint64 timestamp);
 
     modifier onlyRegistered() {
@@ -45,9 +48,9 @@ contract AgentRegistry {
         authority = msg.sender;
     }
 
-    function register(string calldata ensName, string calldata endpoint) external {
+    function register(bytes32 ensName, bytes32 endpoint) external {
         require(agents[msg.sender].registeredAt == 0, "already registered");
-        require(bytes(ensName).length > 0, "ens required");
+        require(ensName != 0, "ens required");
         agents[msg.sender] = Agent({
             operator: msg.sender,
             ensName: ensName,
@@ -61,7 +64,7 @@ contract AgentRegistry {
         emit Registered(msg.sender, ensName, endpoint, uint64(block.timestamp));
     }
 
-    function updateEndpoint(string calldata endpoint) external onlyRegistered {
+    function updateEndpoint(bytes32 endpoint) external onlyRegistered {
         agents[msg.sender].endpoint = endpoint;
         agents[msg.sender].lastActiveAt = uint64(block.timestamp);
         emit EndpointUpdated(msg.sender, endpoint, uint64(block.timestamp));
@@ -102,15 +105,15 @@ contract AgentRegistry {
         return agents[operator];
     }
 
-    /// Flat arrays so thin clients can decode the eth_call result without
-    /// chasing struct-offset pointers.
+    /// Flat fixed-word arrays so thin clients decode the eth_call result
+    /// without chasing struct or string offsets.
     function snapshot()
         external
         view
         returns (
             address[] memory operators,
-            string[] memory ensNames,
-            string[] memory endpoints,
+            bytes32[] memory ensNames,
+            bytes32[] memory endpoints,
             uint64[] memory delivered,
             uint64[] memory missed,
             uint64[] memory lastActiveAt
@@ -118,8 +121,8 @@ contract AgentRegistry {
     {
         uint256 n = keys.length;
         operators = new address[](n);
-        ensNames = new string[](n);
-        endpoints = new string[](n);
+        ensNames = new bytes32[](n);
+        endpoints = new bytes32[](n);
         delivered = new uint64[](n);
         missed = new uint64[](n);
         lastActiveAt = new uint64[](n);

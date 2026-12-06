@@ -20,6 +20,16 @@ const { Registry } = require("./state.js");
 const { HcsPublisher } = require("./hcs.js");
 const { openingOdds, sizeBond } = require("./bondPricing.js");
 
+// Minimal .env loader (zero-dep): KEY=VALUE lines from agent/.env, never
+// overriding variables already set in the real environment.
+try {
+  const envFile = fs.readFileSync(path.join(__dirname, "..", ".env"), "utf8");
+  for (const line of envFile.split("\n")) {
+    const m = line.match(/^([A-Z0-9_]+)=(.*)$/);
+    if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2].trim();
+  }
+} catch {}
+
 const PORT = process.env.PORT || 3000;
 const PRICE = BigInt(process.env.JOB_PRICE || 100) * 1_000_000n; // USDC-HBAR style units
 const PAY_TO = process.env.PAY_TO || "0.0.TBD-OPERATOR-ACCOUNT";

@@ -18,8 +18,8 @@ const RPC = process.env.HEDERA_RPC || "https://testnet.hashio.io/api";
 const PK = process.env.HEDERA_PRIVATE_KEY;
 if (!PK) { console.error("Set HEDERA_PRIVATE_KEY"); process.exit(1); }
 
-const wallet = new ethers.Wallet(PK);
 const provider = new ethers.JsonRpcProvider(RPC, 296, { staticNetwork: true });
+const wallet = new ethers.Wallet(PK, provider);
 
 const ART = JSON.parse(fs.readFileSync(
   path.join(__dirname, "..", "artifacts", "contracts", "AgentRegistry.sol", "AgentRegistry.json"),
@@ -78,20 +78,30 @@ async function main() {
   if (cmd === "deploy") {
     nonce = await provider.getTransactionCount(wallet.address, "pending");
     const factory = new ethers.ContractFactory(ART.abi, ART.bytecode, wallet);
-    const rc = await sendTx(factory.getDeployTransaction(), 800_000);
+    // Two testnet quirks (observed today, see size-probe):
+    //  - contract-creation txs need a 15M gasLimit to clear precheck.
+    //  - initcode between ~2KB and ~5.2KB dies in a precheck dead zone;
+    //    padding past ~5.2KB forces the relay's HFS file-chunking path,
+    //    which works. The padding is unreachable (constructor RETURNs first).
+    const padded = ART.bytecode + "00".repeat(4096);
+    const rc = await sendTx({ data: padded }, 15_000_000);
     console.log("AgentRegistry:", rc.contractAddress);
     saveEnv(rc.contractAddress);
     return;
   }
 
-  const addr = readRegistryAddress(process.argv[4] || process.argv[3]);
+  const addr = cmd === "list" ? readRegistryAddress(process.argv[3]) : readRegistryAddress(null);
   const reg = new ethers.Contract(addr, ART.abi, wallet);
+  const b32 = (s) => {
+    if (Buffer.byteLength(s) > 32) throw new Error(`"${s}" is longer than 32 bytes`);
+    return ethers.encodeBytes32String(s);
+  };
 
   if (cmd === "register") {
-    const [, ens, endpoint] = process.argv.slice(3);
+    const [ens, endpoint] = process.argv.slice(3);
     if (!ens || !endpoint) { console.error("usage: register <ens> <endpoint>"); process.exit(1); }
     nonce = await provider.getTransactionCount(wallet.address, "pending");
-    await sendTx(await reg.register.populateTransaction(ens, endpoint));
+    await sendTx(await reg.register.populateTransaction(b32(ens), b32(endpoint)), 2_000_000);
     console.log(`registered ${ens} -> ${endpoint}`);
     return;
   }
@@ -99,7 +109,7 @@ async function main() {
   if (cmd === "outcome") {
     const d = process.argv[3] === "true";
     nonce = await provider.getTransactionCount(wallet.address, "pending");
-    await sendTx(await reg.recordOutcome.populateTransaction(d));
+    await sendTx(await reg.recordOutcome.populateTransaction(d), 2_000_000);
     console.log("recorded", d ? "DELIVERED" : "MISSED");
     return;
   }
@@ -107,7 +117,7 @@ async function main() {
   if (cmd === "endpoint") {
     const url = process.argv[3];
     nonce = await provider.getTransactionCount(wallet.address, "pending");
-    await sendTx(await reg.updateEndpoint.populateTransaction(url));
+    await sendTx(await reg.updateEndpoint.populateTransaction(b32(url)), 2_000_000);
     console.log("endpoint updated");
     return;
   }
@@ -115,7 +125,8 @@ async function main() {
   if (cmd === "list") {
     const s = await reg.snapshot();
     for (let i = 0; i < s.operators.length; i++) {
-      console.log(`${s.ensNames[i]}  ${s.operators[i]}  ${s.endpoints[i]}`);
+      const txt = (b) => { try { return ethers.decodeBytes32String(b); } catch { return "?"; } };
+      console.log(`${txt(s.ensNames[i])}  ${s.operators[i]}  ${txt(s.endpoints[i])}`);
       console.log(`  delivered=${s.delivered[i]} missed=${s.missed[i]} lastActive=${new Date(Number(s.lastActiveAt[i]) * 1000).toISOString()}`);
     }
     return;
