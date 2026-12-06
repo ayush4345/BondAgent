@@ -19,6 +19,7 @@ const crypto = require("crypto");
 const { Registry } = require("./state.js");
 const { HcsPublisher } = require("./hcs.js");
 const { openingOdds, sizeBond } = require("./bondPricing.js");
+const { syncOutcome } = require("./registry.js");
 
 // Minimal .env loader (zero-dep): KEY=VALUE lines from agent/.env, never
 // overriding variables already set in the real environment.
@@ -166,6 +167,7 @@ const server = http.createServer(async (req, res) => {
     try {
       const result = registry.confirmDelivery({ jobId });
       await hcs.settled(result);
+      syncOutcome(true); // async: on-chain record, never blocks the response
       return json(res, 200, { ok: true, settlement: result });
     } catch (e) { return json(res, 409, { error: e.message }); }
   }
@@ -175,6 +177,7 @@ const server = http.createServer(async (req, res) => {
     try {
       const result = registry.claimTimeout({ jobId });
       await hcs.settled(result);
+      syncOutcome(false); // async: on-chain record, never blocks the response
       return json(res, 200, { ok: true, settlement: result });
     } catch (e) { return json(res, 409, { error: e.message }); }
   }

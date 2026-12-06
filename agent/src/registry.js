@@ -63,4 +63,46 @@ async function listAgents(registryAddress) {
   return decodeSnapshot(result);
 }
 
-module.exports = { listAgents, decodeSnapshot };
+module.exports = { listAgents, decodeSnapshot, syncOutcome };
+
+/**
+ * Auto-sync: push settled outcomes to the on-chain registry.
+ *
+ * The server stays zero-dependency, so it can't sign transactions itself —
+ * it shells out to the operator CLI (contracts/scripts/registry-cli.js,
+ * which has ethers). Fire-and-forget with a serial queue: callers never
+ * wait on the chain, and outcomes can't interleave. No-op unless
+ * REGISTRY_ADDRESS + HEDERA_PRIVATE_KEY are configured (both live in the
+ * gitignored agent/.env).
+ */
+const { spawn } = require("child_process");
+const path = require("path");
+
+const CLI = path.join(__dirname, "..", "..", "contracts", "scripts", "registry-cli.js");
+const outcomeQueue = [];
+let syncing = false;
+
+function drainOutcomeQueue() {
+  if (syncing || outcomeQueue.length === 0) return;
+  syncing = true;
+  const delivered = outcomeQueue.shift();
+  const child = spawn(process.execPath, [CLI, "outcome", String(delivered)], {
+    env: { ...process.env, HEDERA_PRIVATE_KEY: process.env.HEDERA_PRIVATE_KEY },
+    stdio: ["ignore", "ignore", "pipe"],
+  });
+  let err = "";
+  child.stderr.on("data", (c) => (err += c));
+  child.on("error", (e) => console.warn(`[registry] outcome sync spawn failed: ${e.message}`));
+  child.on("close", (code) => {
+    if (code !== 0) console.warn(`[registry] outcome sync exited ${code}: ${err.trim().slice(0, 200)}`);
+    syncing = false;
+    drainOutcomeQueue();
+  });
+}
+
+/** Record a settled job's outcome on-chain. Returns immediately. */
+function syncOutcome(delivered) {
+  if (!process.env.REGISTRY_ADDRESS || !process.env.HEDERA_PRIVATE_KEY) return; // demo mode
+  outcomeQueue.push(delivered);
+  drainOutcomeQueue();
+}

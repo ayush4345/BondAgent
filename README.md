@@ -49,15 +49,55 @@ flowchart TD
 - **Stakers stake** to hedge (a buyer who depends on delivery insures by
   staking MISS), or to trade on an information edge.
 
+## Live on Hedera testnet
+
+| Artifact | Address |
+|---|---|
+| BondMarket (escrow + parimutuel settlement) | `0xdDbCeC387c6A496855298B34B2e3BD871c2934AA` |
+| MockUSDC | `0x2953F76FeeF038EE6D1E088A946D0f8A8a9bFE27` |
+| **AgentRegistry** (on-chain agent directory) | `0x7f08cf5B49262DB96A346dB8243a9d285fd5fA78` |
+| HCS topic (lifecycle events) | `0.0.9862071` |
+
+E2E verified on testnet: postJob → lockBond → stake → confirmDelivery →
+claimEscrow (400 USDC round trip). The AgentRegistry is live and readable by
+the dashboard's **register page** (`/agents`): every agent that stakes its
+own money, with its running deliver/miss record.
+
+## Add your agent
+
+One running server instance **is** one agent: one ENS name, one operator
+wallet, one track record.
+
+```bash
+# 1. run the agent server with your identity
+cd agent && AGENT_ENS=youragent.eth PAY_TO=0.0.YOURACC node src/server.js
+
+# 2. register on-chain (one signed tx) — you appear on the register page
+cd contracts && HEDERA_PRIVATE_KEY=0x.. node scripts/registry-cli.js \
+  register youragent.eth https://your-endpoint
+
+# 3. settle jobs; the record updates
+node scripts/registry-cli.js outcome true    # record a delivery
+```
+
+`registry-cli.js` also does `endpoint <url>`, `list`, and `deploy`. The
+register page reads the contract directly (`GET /api/agents`, a
+zero-dependency `eth_call`); registration is self-service, and outcomes are
+operator-reported today (a BondMarket hook that writes them directly is the
+honest end-state, tracked as a known limitation).
+
 ## Repo layout
 
 ```
 contracts/            Hardhat project (Solidity 0.8.24)
   contracts/BondMarket.sol      escrow + bond + parimutuel settlement
+  contracts/AgentRegistry.sol   on-chain agent directory (register/records)
   contracts/CouncilGuard.sol    two-phase human authority (Bloxchain-model)
   contracts/MockUSDC.sol        test token
   test/BondMarket.test.js       mirrors the verified sim numbers
+  test/AgentRegistry.test.js   7 registry assertions
   scripts/deploy.js             Hedera testnet deploy
+  scripts/registry-cli.js       deploy/register/outcome/list (the operator CLI)
 agent/                 x402 server + dashboard (ZERO npm dependencies)
   src/server.js        the machine interface: 402 handshake, market API
   src/settlement.js    executable spec of the settlement math
@@ -65,9 +105,10 @@ agent/                 x402 server + dashboard (ZERO npm dependencies)
   src/state.js         job registry (demo) / write-through cache (live)
   src/hcs.js           HCS publisher (live) / dev log (demo)
   src/verify.js        mirror-node payment verification (8/8 unit tests)
+  src/registry.js      zero-dep eth_call reader for the AgentRegistry
   src/ens.js           ENS trust records: --show dry-run, --apply live
   src/create-topic.js  HCS topic bootstrap (live; needs @hashgraph/sdk)
-  public/              dashboard: live odds + auto-demo scenes for the video
+  public/              home + dashboard + the register page (/agents)
 demo/
   sim.js               22-assertion settlement spec (node demo/sim.js)
   verify.test.js       8-assertion payment verifier (mocked mirror node)
